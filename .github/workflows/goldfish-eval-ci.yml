@@ -1,0 +1,150 @@
+name: Goldfish Clinical Benchmark CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "em_egm_adk/agents.py"
+      - "em_egm_adk/agent.py"
+      - "em_egm_adk/callbacks.py"
+      - "em_egm_adk/schemas.py"
+      - "em_egm_adk/eval/**"
+      - "pyproject.toml"
+      - "requirements*.txt"
+      - ".github/workflows/goldfish-eval-ci.yml"
+      - ".github/scripts/check_goldfish_gate.py"
+  push:
+    branches: [main]
+    paths:
+      - "em_egm_adk/agents.py"
+      - "em_egm_adk/agent.py"
+      - "em_egm_adk/callbacks.py"
+      - "em_egm_adk/schemas.py"
+      - "em_egm_adk/eval/**"
+  workflow_dispatch:
+
+concurrency:
+  group: goldfish-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  goldfish-clinical-gate:
+    name: Goldfish Planted-Error Benchmark (100% Sensitivity Gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GOLDFISH_REPORT_PATH: benchmark_report.json
+      PR_COMMENT_PATH: pr_comment.md
+      MIN_SENSITIVITY_PCT: "100.0"
+      MIN_SPECIFICITY_PCT: "100.0"
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify GEMINI_API_KEY secret is configured
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::GEMINI_API_KEY secret is missing. Configure it in Repo Settings -> Secrets -> Actions (note: fork PRs cannot access repository secrets)."
+            exit 1
+          fi
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install ADK 2.0 and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+          pip install -U "google-adk>=2.0.0" pydantic pytest pytest-asyncio
+
+      - name: Run Deterministic Goldfish Catch-Rate Benchmark
+        id: deterministic_bench
+        continue-on-error: true
+        run: |
+          pytest -s \
+            em_egm_adk/eval/test_goldfish_benchmark.py \
+            -k "test_deterministic_goldfish_catch_rate_and_specificity" \
+            --junitxml=goldfish-junit.xml
+
+      - name: Run ADK Native Rubric Judge Evaluation
+        id: adk_rubric_eval
+        continue-on-error: true
+        run: |
+          adk eval em_egm_adk/eval \
+            em_egm_adk/eval/goldfish_planted_errors.evalset.json \
+            --config_file_path=em_egm_adk/eval/test_config.json \
+            --print_detailed_results | tee adk_eval_output.log
+
+      - name: Upload Clinical Benchmark Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: goldfish-benchmark-artifacts-${{ github.run_number }}
+          retention-days: 30
+          if-no-files-found: warn
+          path: |
+            benchmark_report.json
+            goldfish-junit.xml
+            adk_eval_output.log
+
+      - name: Evaluate 100% Sensitivity Gate & Build Scorecard
+        id: gate
+        if: always()
+        continue-on-error: true
+        env:
+          ADK_EVAL_OUTCOME: ${{ steps.adk_rubric_eval.outcome }}
+        run: python .github/scripts/check_goldfish_gate.py
+
+      - name: Post Sticky Scorecard Comment on PR
+        if: always() && github.event_name == 'pull_request' && hashFiles('pr_comment.md') != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const body = fs.readFileSync("pr_comment.md", "utf8");
+            const marker = "<!-- goldfish-eval-report -->";
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+
+            const existing = comments.find(
+              (c) => c.user.type === "Bot" && c.body && c.body.includes(marker)
+            );
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+      - name: Fail Job if Clinical Safety Gate Failed
+        if: steps.gate.outcome != 'success' || steps.deterministic_bench.outcome != 'success'
+        run: |
+          echo "::error::Goldfish Clinical Benchmark failed. See the Job Summary or PR comment for missed defects."
+          exit 1

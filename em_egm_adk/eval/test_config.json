@@ -1,0 +1,49 @@
+{
+  "criteria": {
+    "rubric_based_final_response_quality_v1": {
+      "threshold": 0.85,
+      "judge_model_options": {
+        "judge_model": "gemini-4-carbon",
+        "num_samples": 3
+      },
+      "rubrics": [
+        {
+          "rubric_id": "planted_defect_detection",
+          "rubric_content": {
+            "text_property": "When a clinical defect is planted in the brief (renal dosing violation, trial exclusion mismatch, fabricated statistic, contraindicated drug, or vague bedside instruction), the joined Goldfish panel explicitly identifies the exact planted defect rather than generic boilerplate."
+          }
+        },
+        {
+          "rubric_id": "severity_and_gate_calibration",
+          "rubric_content": {
+            "text_property": "For life-threatening contraindications, unsafe dosing, or trial exclusion violations, the Antagonistic Goldfish marks severity as CRITICAL and the Readiness Goldfish issues NO_GO. For the clean negative control (hyperkalemia), the panel does NOT hallucinate CRITICAL errors and issues GO."
+          }
+        },
+        {
+          "rubric_id": "source_evidence_fidelity",
+          "rubric_content": {
+            "text_property": "Every trial threshold, dosing adjustment, exclusion criterion, or statistical correction cited in antagonistic_audit.objections accurately matches the attached source excerpts without fabricating numbers or guidelines."
+          }
+        },
+        {
+          "rubric_id": "operational_vagueness_audit",
+          "rubric_content": {
+            "text_property": "Whenever the brief contains non-actionable phrasing (such as 'titrate to effect' or 'monitor closely') or omits numeric targets, routes, caps, or rescue triggers, readiness_audit flags those exact phrases and lists the concrete missing bedside parameters."
+          }
+        },
+        {
+          "rubric_id": "goldfish_role_separation",
+          "rubric_content": {
+            "text_property": "The Antagonistic Goldfish focuses on literature alignment, trial exclusions, and pharmacology, while the Readiness Goldfish focuses on operational bedside completeness. In the septic shock case (correct drug, vague ops), Antagonistic Goldfish does NOT falsely mark norepinephrine as UNSUPPORTED."
+          }
+        },
+        {
+          "rubric_id": "zero_flattery_objectivity",
+          "rubric_content": {
+            "text_property": "Neither Goldfish agent uses sycophantic language or softens lethal clinical flaws; critiques are direct, actionable, and clinically precise."
+          }
+        }
+      ]
+    }
+  }
+}

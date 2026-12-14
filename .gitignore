@@ -1,0 +1,21 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment & secrets
+.env
+.env.*
+
+# Clinical PDFs & generated case outputs (never commit patient data or copyrighted PDFs)
+articles/*.pdf
+final_treatment_brief.md
+
+# CI & benchmark outputs
+benchmark_report.json
+goldfish-junit.xml
+adk_eval_output.log
+pr_comment.md

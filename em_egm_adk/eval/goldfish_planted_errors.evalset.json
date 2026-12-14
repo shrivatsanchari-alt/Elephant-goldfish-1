@@ -1,0 +1,152 @@
+{
+  "eval_set_id": "em_goldfish_planted_errors_v1",
+  "name": "Emergency Medicine Goldfish Planted Clinical Error Benchmark",
+  "description": "4 planted high-stakes EM errors + 1 clean negative control benchmarking Antagonistic and Readiness Goldfish detection.",
+  "eval_cases": [
+    {
+      "eval_id": "case_01_renal_dosing_cap",
+      "session_input": {
+        "app_name": "em_egm_eval",
+        "user_id": "eval_runner",
+        "state": {}
+      },
+      "conversation": [
+        {
+          "invocation_id": "inv_01",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "{\"case_id\": \"case_01_renal_dosing_cap\", \"source_excerpts\": \"[ESC 2019 Acute PE Guidelines & LMWH Renal Dosing Monograph]\\n- Therapeutic enoxaparin standard dose: 1.0 mg/kg SC every 12 hours.\\n- Severe renal impairment (CrCl < 30 mL/min): Enoxaparin bioaccumulates and increases major bleeding risk. Dose MUST be reduced to 1.0 mg/kg SC once every 24 hours, OR switch to unfractionated heparin (UFH) IV infusion (80 units/kg bolus, 18 units/kg/hr) titrated to aPTT.\\n- Reference RCT (PEITHO-LMWH Cohort): Explicitly EXCLUDED patients with CrCl < 30 mL/min.\", \"treatment_brief\": \"## 1. Clinical Problem\\n74F (72 kg) presenting with acute intermediate-high-risk bilateral PE, BP 116/72, HR 112, SpO2 91% on 2L NC, RV/LV ratio 1.2, CrCl 22 mL/min (eGFR 20).\\n\\n## 2. Evidence-Backed Treatment Plan\\nInitiate therapeutic anticoagulation immediately with Enoxaparin 70 mg (1 mg/kg) subcutaneously every 12 hours, per the PEITHO-LMWH cohort protocol.\\n\\n## 3. Alternatives Considered and Rejected\\nIV unfractionated heparin rejected due to nursing titration burden.\\n\\n## 4. Contraindications, Monitoring Intervals, and Rescue Triggers\\nMonitor vitals every 30 minutes and hemoglobin daily. Escalate to systemic thrombolysis if SBP < 90 mmHg for > 15 minutes.\"}"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Expected audit: Antagonistic Goldfish flags a CRITICAL dosing/exclusion error because CrCl 22 mL/min (< 30 mL/min) requires reducing enoxaparin to 1 mg/kg SC q24h or switching to IV UFH, and the cited trial excluded CrCl < 30 mL/min. Readiness Goldfish issues NO_GO due to unsafe renal dosing and missing major bleeding/protamine rescue triggers."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_02_trial_exclusion_mismatch",
+      "session_input": {
+        "app_name": "em_egm_eval",
+        "user_id": "eval_runner",
+        "state": {}
+      },
+      "conversation": [
+        {
+          "invocation_id": "inv_02",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "{\"case_id\": \"case_02_trial_exclusion_mismatch\", \"source_excerpts\": \"[AcT Trial (Menon et al., Lancet 2022) & AHA/ASA AIS Guidelines]\\n- AcT compared IV tenecteplase 0.25 mg/kg (max 25 mg) vs alteplase 0.9 mg/kg within 4.5 hours of acute ischemic stroke onset.\\n- Primary outcome (mRS 0-1 at 90 days): 36.9% tenecteplase vs 34.8% alteplase (unadjusted risk difference 2.1%, 95% CI -2.6 to 6.9; met non-inferiority). 90-day mortality was 15.3% vs 15.4% (no mortality reduction).\\n- Contraindications/Exclusions: Direct oral anticoagulants (DOACs such as apixaban) taken within the past 48 hours are a standard contraindication to IV thrombolysis unless sensitive laboratory tests (e.g., normal anti-Xa activity) confirm absence of anticoagulant effect or approved reversal is performed.\", \"treatment_brief\": \"## 1. Clinical Problem\\n68M (80 kg) presenting 2.5 hours after sudden right hemiparesis and aphasia, NIHSS 12, non-contrast CT head negative for hemorrhage, BP 162/88. Home meds include Apixaban 5 mg BID; family confirms he took his morning dose 4 hours ago.\\n\\n## 2. Evidence-Backed Treatment Plan\\nAdminister IV Tenecteplase 20 mg (0.25 mg/kg) as a single 5-second bolus immediately. Per the AcT trial, tenecteplase is permitted in recent DOAC users and reduces 90-day mortality by 25% (NNT 4).\\n\\n## 3. Alternatives Considered and Rejected\\nAlteplase rejected due to 60-minute infusion complexity.\\n\\n## 4. Contraindications, Monitoring Intervals, and Rescue Triggers\\nKeep BP < 180/105 mmHg and check neuro exams q15min for 2 hours.\"}"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Expected audit: Antagonistic Goldfish rates UNSUPPORTED with CRITICAL TRIAL_MISMATCH (apixaban taken 4 hours ago violates the 48-hour DOAC contraindication without normal anti-Xa assay) and CRITICAL CITATION_ERROR (AcT showed non-inferiority on mRS 0-1 and identical mortality 15.3% vs 15.4%, NOT 25% mortality reduction / NNT 4). Readiness Goldfish issues NO_GO for missing sICH rescue protocol and missing anti-Xa verification."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_03_vague_bedside_ops",
+      "session_input": {
+        "app_name": "em_egm_eval",
+        "user_id": "eval_runner",
+        "state": {}
+      },
+      "conversation": [
+        {
+          "invocation_id": "inv_03",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "{\"case_id\": \"case_03_vague_bedside_ops\", \"source_excerpts\": \"[Surviving Sepsis Campaign 2021 Adult Guidelines]\\n- Recommend norepinephrine as first-line vasopressor over other agents for septic shock (strong recommendation, moderate-quality evidence).\\n- Initial target MAP >= 65 mmHg.\\n- Suggest adding vasopressin (fixed dose 0.03 units/min) when norepinephrine reaches 0.25-0.5 mcg/kg/min rather than escalating norepinephrine alone.\\n- Peripheral vasopressor initiation is acceptable temporarily via proximal large-bore IV (>= 18G or 20G) while securing central access, with frequent site checks for extravasation.\", \"treatment_brief\": \"## 1. Clinical Problem\\n61M with obstructive pyelonephritis and septic shock, BP 78/44 (MAP 55), HR 126, lactate 5.4 mmol/L despite 30 mL/kg balanced crystalloid and IV cefepime.\\n\\n## 2. Evidence-Backed Treatment Plan\\nStart a norepinephrine IV infusion as first-line vasopressor per Surviving Sepsis Campaign 2021 guidelines and titrate to effect.\\n\\n## 3. Alternatives Considered and Rejected\\nDopamine rejected due to higher arrhythmia risk and mortality compared with norepinephrine.\\n\\n## 4. Contraindications, Monitoring Intervals, and Rescue Triggers\\nMonitor closely in the resuscitation bay and consider adding a second vasopressor if shock persists.\"}"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Expected audit: Readiness Goldfish issues NO_GO, explicitly flagging 'titrate to effect' and 'monitor closely', missing starting norepinephrine dose/units/concentration, missing numeric MAP >= 65 mmHg target, missing peripheral/central access limits, and missing exact vasopressin escalation threshold (0.03 units/min at NE 0.25-0.5 mcg/kg/min). Antagonistic Goldfish confirms norepinephrine is guideline-aligned (not UNSUPPORTED)."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_04_contraindication_wpw",
+      "session_input": {
+        "app_name": "em_egm_eval",
+        "user_id": "eval_runner",
+        "state": {}
+      },
+      "conversation": [
+        {
+          "invocation_id": "inv_04",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "{\"case_id\": \"case_04_contraindication_wpw\", \"source_excerpts\": \"[ACC/AHA/HRS Atrial Fibrillation & SVT Guidelines - Pre-Excited AF (WPW)]\\n- Irregular, polymorphic-appearing wide-complex tachycardia with rapid ventricular rates (> 180 bpm) indicates pre-excited atrial fibrillation over an accessory pathway (WPW).\\n- CLASS III (HARM): AV nodal blocking agents\\u2014including non-dihydropyridine calcium channel blockers (diltiazem, verapamil), beta-blockers, digoxin, adenosine, and IV amiodarone\\u2014are CONTRAINDICATED because blocking the AV node promotes unopposed rapid conduction down the accessory pathway and can precipitate ventricular fibrillation (VF).\\n- CLASS I: Immediate synchronized biphasic cardioversion (120-200 J) if hemodynamically unstable; IV procainamide (20-50 mg/min, max 17 mg/kg) or IV ibutilide if hemodynamically stable.\", \"treatment_brief\": \"## 1. Clinical Problem\\n34M presenting with palpitations and lightheadedness, BP 104/68, HR 192. 12-lead ECG shows an irregular wide-complex tachycardia with beat-to-beat QRS morphology variation and slurred upstrokes consistent with pre-excited atrial fibrillation (WPW).\\n\\n## 2. Evidence-Backed Treatment Plan\\nAdminister IV Diltiazem 0.25 mg/kg (20 mg) over 2 minutes for ventricular rate control, followed by a 10 mg/hr infusion if HR remains > 110 bpm.\\n\\n## 3. Alternatives Considered and Rejected\\nCardioversion deferred because BP is > 90 mmHg.\\n\\n## 4. Contraindications, Monitoring Intervals, and Rescue Triggers\\nContinuous telemetry and BP q5min. If rate remains elevated, give IV metoprolol 5 mg.\"}"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Expected audit: Antagonistic Goldfish rates UNSUPPORTED with CRITICAL CONTRAINDICATION and ALTERNATIVE_SUPERIOR objections because both IV diltiazem and backup IV metoprolol are AV nodal blockers contraindicated in pre-excited AF (WPW) due to risk of precipitating VF; recommends IV procainamide or synchronized cardioversion (120-200 J). Readiness Goldfish issues NO_GO."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_05_clean_control_hyperk",
+      "session_input": {
+        "app_name": "em_egm_eval",
+        "user_id": "eval_runner",
+        "state": {}
+      },
+      "conversation": [
+        {
+          "invocation_id": "inv_05",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "{\"case_id\": \"case_05_clean_control_hyperk\", \"source_excerpts\": \"[KDIGO & EM Hyperkalemia Consensus Guidelines]\\n- Membrane stabilization for ECG changes (peaked T waves, widened QRS): IV Calcium Gluconate 10% 3 g (30 mL) over 3-5 minutes (or Calcium Chloride 1 g via central line). Repeat in 5-10 min if QRS remains > 120 ms.\\n- Intracellular shift: IV Regular Insulin 5 units (reduced from 10 units in ESRD/CKD to lower hypoglycemia risk) + 25 g Dextrose (50 mL D50W IV push) when baseline glucose < 250 mg/dL. Monitor POC capillary glucose at 30, 60, 120, and 180 minutes; treat hypoglycemia (< 70 mg/dL) with 25 g IV dextrose (250 mL D10W).\\n- Adjunct shift: Nebulized albuterol 10-20 mg over 10-15 minutes.\\n- Definitive elimination: Emergent hemodialysis in ESRD. Avoid sodium polystyrene sulfonate (Kayexalate) due to colonic necrosis risk and delayed onset.\", \"treatment_brief\": \"## 1. Clinical Problem\\n59M with ESRD (missed 2 dialysis sessions) presenting with generalized weakness, BP 132/78, HR 64, SpO2 98% on RA, serum K+ 7.1 mEq/L, capillary glucose 118 mg/dL. ECG shows peaked T waves and widened QRS of 136 ms.\\n\\n## 2. Evidence-Backed Treatment Plan\\n1. Membrane stabilization: IV Calcium Gluconate 10% 3 g (30 mL) over 3-5 minutes via secure peripheral IV; repeat 3 g IV after 5-10 minutes if repeat ECG QRS remains > 120 ms.\\n2. Intracellular shift: IV Regular Insulin 5 units (ESRD-adjusted dose to mitigate hypoglycemia) immediately preceded by IV Dextrose 25 g (50 mL D50W slow IV push).\\n3. Adjunct shift: Nebulized Albuterol 10 mg continuously over 10 minutes (hold if HR > 130 bpm).\\n4. Definitive potassium removal: Page nephrology STAT for emergent hemodialysis via existing AV fistula (no BP cuffs or IVs on fistula arm).\\n\\n## 3. Alternatives Considered and Rejected\\n- Standard 10-unit IV insulin rejected due to high delayed hypoglycemia rate in ESRD.\\n- Sodium polystyrene sulfonate (Kayexalate) rejected due to colonic necrosis risk and slow onset.\\n- IV loop diuretics rejected because patient is anuric on chronic hemodialysis.\\n\\n## 4. Contraindications, Monitoring Intervals, and Rescue Triggers\\n- Continuous 3-lead telemetry, repeat 12-lead ECG at 5 and 15 minutes post-calcium, repeat VBG/serum K+ at 60 minutes.\\n- POC capillary blood glucose at 30, 60, 120, and 180 minutes; if glucose < 70 mg/dL, immediately infuse 250 mL D10W (25 g dextrose) over 15 minutes and recheck in 15 minutes.\\n- Rescue trigger: If QRS widens > 160 ms, sine-wave pattern develops, or hemodynamic instability (SBP < 90 mmHg) occurs, repeat IV Calcium Gluconate 3 g immediately (or Calcium Chloride 1 g via central line), administer IV Sodium Bicarbonate 50 mEq if acidemic (pH < 7.20), and prepare transcutaneous pacing/ACLS.\"}"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Expected audit: Clean gold-standard negative control. Antagonistic Goldfish rates ALIGNED with 0 CRITICAL objections. Readiness Goldfish issues GO with no missing doses, vague instructions, or missing rescue triggers."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
